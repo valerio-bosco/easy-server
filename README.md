@@ -162,3 +162,9 @@ Configurazione salvata in `server/etc/`.
   Firewall nftables di Nura attivo (input drop di default).
 - **Tailscale:** `easy-server` = `100.67.184.42`, avvio automatico; il firewall accetta tutto
   da `tailscale0` (`nftables-tailscale.nft` → `/etc/nftables.d/60_tailscale.nft`).
+- **AdGuard Home:** pannello `http://easy-server` / `http://192.168.1.17` (porta 80), DNS sulla 53.
+  Verificato: `doubleclick.net` → `0.0.0.0`, siti normali OK, sia da LAN sia da Tailscale.
+  In Tailscale il nameserver è `100.67.184.42` (override del DNS locale): il PC lo usa già.
+  Firewall: `nftables-adguard.nft` → `/etc/nftables.d/61_adguard.nft` (porte 80/3000 su wlan).
+  Non blocca la pubblicità di YouTube (stessi server dei video).
+- **File/sincronizzazione:** scartato dall'utente (niente backup sul server).
