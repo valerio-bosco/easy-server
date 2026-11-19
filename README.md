@@ -27,7 +27,7 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 
 ## Piano
 - [x] 0. Strada scelta: abilitare noi il Wi-Fi su Nura
-- [ ] 1. Strumenti sul PC (NixOS): `android-tools` (adb/fastboot), `pmbootstrap`
+- [x] 1. Strumenti sul PC (NixOS): `android-tools` (adb/fastboot), `pmbootstrap`
 - [ ] 2. Confermare codename + backup partizioni firmware dal telefono (modem, persist, bluetooth, dsp)
 - [ ] 3. Build Nura per ginkgo e avvio **senza flash** (`fastboot boot`), SSH via USB
 - [ ] 4. Patch kernel: smp2p + remoteproc MPSS + nodo wifi in `sm6125.dtsi`, attivazione in ginkgo
