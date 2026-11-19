@@ -1,0 +1,672 @@
+From 5804ebde68f6342aea6928d6cb32a387d2c52c52 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 17:04:25 +0100
+Subject: [PATCH 2/3] linux-nura-qcom-sm61x5: add modem and WiFi support for
+ xiaomi-ginkgo
+
+---
+ ...m6125-Add-modem-remoteproc-and-WCN39.patch | 192 ++++++++++++++++++
+ ...oc-qcom-pd-mapper-Add-SM6125-support.patch |  25 +++
+ ...fi-ath10k-skip-quiet-mode-on-WCN3990.patch |  37 ++++
+ ...m6125-Fix-rmtfs-and-WiFi-bring-up-on.patch |  85 ++++++++
+ ...ct-WCN3990-firmware-with-regulatory-.patch | 104 ++++++++++
+ ...te-the-BSS-peer-before-station-vdev-.patch |  94 +++++++++
+ ...qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch |  27 +++
+ .../testing/linux-nura-qcom-sm61x5/APKBUILD   |  16 +-
+ 8 files changed, 579 insertions(+), 1 deletion(-)
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0001-arm64-dts-qcom-sm6125-Add-modem-remoteproc-and-WCN39.patch
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0002-soc-qcom-pd-mapper-Add-SM6125-support.patch
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0003-wifi-ath10k-skip-quiet-mode-on-WCN3990.patch
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0004-arm64-dts-qcom-sm6125-Fix-rmtfs-and-WiFi-bring-up-on.patch
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0005-wifi-ath10k-detect-WCN3990-firmware-with-regulatory-.patch
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0006-wifi-ath10k-create-the-BSS-peer-before-station-vdev-.patch
+ create mode 100644 device/testing/linux-nura-qcom-sm61x5/0007-LOCAL-arm64-dts-qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch
+
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0001-arm64-dts-qcom-sm6125-Add-modem-remoteproc-and-WCN39.patch b/device/testing/linux-nura-qcom-sm61x5/0001-arm64-dts-qcom-sm6125-Add-modem-remoteproc-and-WCN39.patch
+new file mode 100644
+index 0000000000..1cb538b413
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0001-arm64-dts-qcom-sm6125-Add-modem-remoteproc-and-WCN39.patch
+@@ -0,0 +1,192 @@
++From 251db78a6e68543222da8397fca165fcfcca69e8 Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 14:12:45 +0100
++Subject: [PATCH 1/7] arm64: dts: qcom: sm6125: Add modem remoteproc and
++ WCN3990 WiFi
++
++Add rmtfs memory, the MPSS smp2p edge, the modem PAS remoteproc and
++the WCN3990 WiFi node, modelled on SM6115 with values taken from the
++downstream trinket devicetree. Enable them on xiaomi-ginkgo.
++---
++ .../bindings/remoteproc/qcom,sm6115-pas.yaml  |  4 +-
++ .../dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi | 14 +++
++ arch/arm64/boot/dts/qcom/sm6125.dtsi          | 91 +++++++++++++++++++
++ 3 files changed, 108 insertions(+), 1 deletion(-)
++
++diff --git a/Documentation/devicetree/bindings/remoteproc/qcom,sm6115-pas.yaml b/Documentation/devicetree/bindings/remoteproc/qcom,sm6115-pas.yaml
++index eeb6a8aaf..9dc850b06 100644
++--- a/Documentation/devicetree/bindings/remoteproc/qcom,sm6115-pas.yaml
+++++ b/Documentation/devicetree/bindings/remoteproc/qcom,sm6115-pas.yaml
++@@ -27,7 +27,9 @@ properties:
++           - const: qcom,sm6115-adsp-pas
++ 
++       - items:
++-          - const: qcom,qcm2290-mpss-pas
+++          - enum:
+++              - qcom,qcm2290-mpss-pas
+++              - qcom,sm6125-mpss-pas
++           - const: qcom,sm6115-mpss-pas
++ 
++   reg:
++diff --git a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++index 59042a593..783ee8345 100644
++--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
+++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++@@ -170,6 +170,11 @@ &qupv3_id_1 {
++ 	status = "okay";
++ };
++ 
+++&remoteproc_mpss {
+++	firmware-name = "qcom/sm6125/xiaomi/ginkgo/modem.mbn";
+++	status = "okay";
+++};
+++
++ &rpm_requests {
++ 	regulators-0 {
++ 		compatible = "qcom,rpm-pm6125-regulators";
++@@ -369,3 +374,12 @@ &usb3 {
++ &usb_dwc3_hs {
++ 	remote-endpoint = <&pmi632_hs_in>;
++ };
+++
+++&wifi {
+++	vdd-0.8-cx-mx-supply = <&vreg_l8a>;
+++	vdd-1.8-xo-supply = <&vreg_l16a>;
+++	vdd-1.3-rfa-supply = <&vreg_l17a>;
+++	vdd-3.3-ch0-supply = <&vreg_l23a>;
+++	qcom,calibration-variant = "xiaomi_ginkgo";
+++	status = "okay";
+++};
++diff --git a/arch/arm64/boot/dts/qcom/sm6125.dtsi b/arch/arm64/boot/dts/qcom/sm6125.dtsi
++index 20c7c984b..97b787b8e 100644
++--- a/arch/arm64/boot/dts/qcom/sm6125.dtsi
+++++ b/arch/arm64/boot/dts/qcom/sm6125.dtsi
++@@ -9,6 +9,7 @@
++ #include <dt-bindings/clock/qcom,rpmcc.h>
++ #include <dt-bindings/clock/qcom,sm6125-gpucc.h>
++ #include <dt-bindings/dma/qcom-gpi.h>
+++#include <dt-bindings/firmware/qcom,scm.h>
++ #include <dt-bindings/gpio/gpio.h>
++ #include <dt-bindings/interrupt-controller/arm-gic.h>
++ #include <dt-bindings/power/qcom-rpmpd.h>
++@@ -366,6 +367,17 @@ qseecom_ta_mem: memory@13fc00000 {
++ 			reg = <0x1 0x3fc00000 0x0 0x400000>;
++ 			no-map;
++ 		};
+++
+++		rmtfs_mem: rmtfs {
+++			compatible = "qcom,rmtfs-mem";
+++			size = <0x0 0x202000>;
+++			alignment = <0x0 0x100000>;
+++			no-map;
+++
+++			qcom,client-id = <1>;
+++			qcom,use-guard-pages;
+++			qcom,vmid = <QCOM_SCM_VMID_MSS_MSA QCOM_SCM_VMID_NAV>;
+++		};
++ 	};
++ 
++ 	smem: smem {
++@@ -374,6 +386,30 @@ smem: smem {
++ 		hwlocks = <&tcsr_mutex 3>;
++ 	};
++ 
+++	smp2p-mpss {
+++		compatible = "qcom,smp2p";
+++		qcom,smem = <435>, <428>;
+++
+++		interrupts = <GIC_SPI 70 IRQ_TYPE_EDGE_RISING>;
+++
+++		mboxes = <&apcs_glb 14>;
+++
+++		qcom,local-pid = <0>;
+++		qcom,remote-pid = <1>;
+++
+++		modem_smp2p_out: master-kernel {
+++			qcom,entry-name = "master-kernel";
+++			#qcom,smem-state-cells = <1>;
+++		};
+++
+++		modem_smp2p_in: slave-kernel {
+++			qcom,entry-name = "slave-kernel";
+++
+++			interrupt-controller;
+++			#interrupt-cells = <2>;
+++		};
+++	};
+++
++ 	soc@0 {
++ 		#address-cells = <2>;
++ 		#size-cells = <2>;
++@@ -1614,6 +1650,39 @@ dispcc: clock-controller@5f00000 {
++ 			status = "disabled";
++ 		};
++ 
+++		remoteproc_mpss: remoteproc@6080000 {
+++			compatible = "qcom,sm6125-mpss-pas", "qcom,sm6115-mpss-pas";
+++			reg = <0x0 0x06080000 0x0 0x10000>;
+++
+++			interrupts-extended = <&intc GIC_SPI 307 IRQ_TYPE_EDGE_RISING>,
+++					      <&modem_smp2p_in 0 IRQ_TYPE_EDGE_RISING>,
+++					      <&modem_smp2p_in 1 IRQ_TYPE_EDGE_RISING>,
+++					      <&modem_smp2p_in 2 IRQ_TYPE_EDGE_RISING>,
+++					      <&modem_smp2p_in 3 IRQ_TYPE_EDGE_RISING>,
+++					      <&modem_smp2p_in 7 IRQ_TYPE_EDGE_RISING>;
+++			interrupt-names = "wdog", "fatal", "ready", "handover",
+++					  "stop-ack", "shutdown-ack";
+++
+++			clocks = <&rpmcc RPM_SMD_XO_CLK_SRC>;
+++			clock-names = "xo";
+++
+++			power-domains = <&rpmpd SM6125_VDDCX>;
+++
+++			memory-region = <&modem_mem>;
+++
+++			qcom,smem-states = <&modem_smp2p_out 0>;
+++			qcom,smem-state-names = "stop";
+++
+++			status = "disabled";
+++
+++			glink-edge {
+++				interrupts = <GIC_SPI 68 IRQ_TYPE_EDGE_RISING>;
+++				label = "mpss";
+++				qcom,remote-pid = <1>;
+++				mboxes = <&apcs_glb 12>;
+++			};
+++		};
+++
++ 		apps_smmu: iommu@c600000 {
++ 			compatible = "qcom,sm6125-smmu-500", "qcom,smmu-500", "arm,mmu-500";
++ 			reg = <0x0 0x0c600000 0x0 0x80000>;
++@@ -1687,6 +1756,28 @@ apps_smmu: iommu@c600000 {
++ 			#iommu-cells = <2>;
++ 		};
++ 
+++		wifi: wifi@c800000 {
+++			compatible = "qcom,wcn3990-wifi";
+++			reg = <0x0 0x0c800000 0x0 0x800000>;
+++			reg-names = "membase";
+++			memory-region = <&wlan_msa_mem>;
+++			interrupts = <GIC_SPI 358 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 359 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 360 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 361 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 362 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 363 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 364 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 365 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 366 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 367 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 368 IRQ_TYPE_LEVEL_HIGH>,
+++				     <GIC_SPI 369 IRQ_TYPE_LEVEL_HIGH>;
+++			iommus = <&apps_smmu 0x80 0x1>;
+++			qcom,msa-fixed-perm;
+++			status = "disabled";
+++		};
+++
++ 		apcs_glb: mailbox@f111000 {
++ 			compatible = "qcom,sm6125-apcs-hmss-global",
++ 				     "qcom,msm8994-apcs-kpss-global";
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0002-soc-qcom-pd-mapper-Add-SM6125-support.patch b/device/testing/linux-nura-qcom-sm61x5/0002-soc-qcom-pd-mapper-Add-SM6125-support.patch
+new file mode 100644
+index 0000000000..e051fe67cc
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0002-soc-qcom-pd-mapper-Add-SM6125-support.patch
+@@ -0,0 +1,25 @@
++From 13f96fbb06181b8ee65e4ea8a1a08b1fe2263b82 Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 14:49:37 +0100
++Subject: [PATCH 2/7] soc: qcom: pd-mapper: Add SM6125 support
++
++SM6125 has the same protection domain layout as SM6115.
++---
++ drivers/soc/qcom/qcom_pd_mapper.c | 1 +
++ 1 file changed, 1 insertion(+)
++
++diff --git a/drivers/soc/qcom/qcom_pd_mapper.c b/drivers/soc/qcom/qcom_pd_mapper.c
++index 0dc1a7946..4a866a63d 100644
++--- a/drivers/soc/qcom/qcom_pd_mapper.c
+++++ b/drivers/soc/qcom/qcom_pd_mapper.c
++@@ -614,6 +614,7 @@ static const struct of_device_id qcom_pdm_domains[] __maybe_unused = {
++ 	{ .compatible = "qcom,sdm845", .data = sdm845_domains, },
++ 	{ .compatible = "qcom,sm4250", .data = sm6115_domains, },
++ 	{ .compatible = "qcom,sm6115", .data = sm6115_domains, },
+++	{ .compatible = "qcom,sm6125", .data = sm6115_domains, },
++ 	{ .compatible = "qcom,sm6350", .data = sm6350_domains, },
++ 	{ .compatible = "qcom,sm7150", .data = sm7150_domains, },
++ 	{ .compatible = "qcom,sm7225", .data = sm6350_domains, },
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0003-wifi-ath10k-skip-quiet-mode-on-WCN3990.patch b/device/testing/linux-nura-qcom-sm61x5/0003-wifi-ath10k-skip-quiet-mode-on-WCN3990.patch
+new file mode 100644
+index 0000000000..b209a120d0
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0003-wifi-ath10k-skip-quiet-mode-on-WCN3990.patch
+@@ -0,0 +1,37 @@
++From 2bdcd8684bb88ed20ca56b091cc488c8feb55657 Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 15:17:27 +0100
++Subject: [PATCH 3/7] wifi: ath10k: skip quiet mode on WCN3990
++
++WCN3990 HL3.x firmware advertises WMI_SERVICE_THERM_THROT but crashes
++(err_qdi.c:1033:EX:wlan_process:WLAN RT) when ath10k_start() sends the
++quiet mode command. Seen on xiaomi-ginkgo with WLAN.HL.3.0.2-00656.
++
++Based on a patch posted to linux-wireless in March 2026.
++---
++ drivers/net/wireless/ath/ath10k/thermal.c | 9 +++++++++
++ 1 file changed, 9 insertions(+)
++
++diff --git a/drivers/net/wireless/ath/ath10k/thermal.c b/drivers/net/wireless/ath/ath10k/thermal.c
++index 9bb486f8e..c7786870c 100644
++--- a/drivers/net/wireless/ath/ath10k/thermal.c
+++++ b/drivers/net/wireless/ath/ath10k/thermal.c
++@@ -130,6 +130,15 @@ void ath10k_thermal_set_throttling(struct ath10k *ar)
++ 
++ 	lockdep_assert_held(&ar->conf_mutex);
++ 
+++	/* WCN3990 HL3.x firmware advertises thermal throttling but
+++	 * crashes on the quiet mode command.
+++	 */
+++	if (QCA_REV_WCN3990(ar)) {
+++		ath10k_dbg(ar, ATH10K_DBG_MAC,
+++			   "skipping quiet mode on WCN3990\n");
+++		return;
+++	}
+++
++ 	if (!test_bit(WMI_SERVICE_THERM_THROT, ar->wmi.svc_map))
++ 		return;
++ 
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0004-arm64-dts-qcom-sm6125-Fix-rmtfs-and-WiFi-bring-up-on.patch b/device/testing/linux-nura-qcom-sm61x5/0004-arm64-dts-qcom-sm6125-Fix-rmtfs-and-WiFi-bring-up-on.patch
+new file mode 100644
+index 0000000000..3c9faf6df2
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0004-arm64-dts-qcom-sm6125-Fix-rmtfs-and-WiFi-bring-up-on.patch
+@@ -0,0 +1,85 @@
++From cb6ad5470001481dcf27b7ffa642ebddaf9483ab Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 15:17:27 +0100
++Subject: [PATCH 4/7] arm64: dts: qcom: sm6125: Fix rmtfs and WiFi bring-up on
++ ginkgo
++
++- Allocate rmtfs below 4 GiB: the modem cannot address it otherwise.
++- Drop qcom,msa-fixed-perm: on SM6125 the host must assign the MSA
++  region to the WLAN firmware.
++- Keep the WCN3990 supplies (L8 at 640 mV, L9, L16, L17, L23) on: the
++  chip must be powered before its firmware calibrates.
++---
++ .../arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi | 9 ++++++++-
++ arch/arm64/boot/dts/qcom/sm6125.dtsi                     | 3 ++-
++ 2 files changed, 10 insertions(+), 2 deletions(-)
++
++diff --git a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++index 783ee8345..9ccdf3558 100644
++--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
+++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++@@ -222,13 +222,17 @@ vreg_l7a: l7 {
++ 		};
++ 
++ 		vreg_l8a: l8 {
++-			regulator-min-microvolt = <400000>;
+++			regulator-min-microvolt = <640000>;
++ 			regulator-max-microvolt = <728000>;
+++			/* WCN3990 must be powered before its firmware calibrates */
+++			regulator-always-on;
++ 		};
++ 
++ 		vreg_l9a: l9 {
++ 			regulator-min-microvolt = <1800000>;
++ 			regulator-max-microvolt = <1896000>;
+++			/* WCN3990 I/O supply, shared by WiFi and Bluetooth */
+++			regulator-always-on;
++ 		};
++ 
++ 		vreg_l10a: l10 {
++@@ -266,11 +270,13 @@ vreg_l15a: l15 {
++ 		vreg_l16a: l16 {
++ 			regulator-min-microvolt = <1800000>;
++ 			regulator-max-microvolt = <1904000>;
+++			regulator-always-on;
++ 		};
++ 
++ 		vreg_l17a: l17 {
++ 			regulator-min-microvolt = <1248000>;
++ 			regulator-max-microvolt = <1304000>;
+++			regulator-always-on;
++ 		};
++ 
++ 		vreg_l18a: l18 {
++@@ -303,6 +309,7 @@ vreg_l22a: l22 {
++ 		vreg_l23a: l23 {
++ 			regulator-min-microvolt = <3000000>;
++ 			regulator-max-microvolt = <3400000>;
+++			regulator-always-on;
++ 		};
++ 
++ 		vreg_l24a: l24 {
++diff --git a/arch/arm64/boot/dts/qcom/sm6125.dtsi b/arch/arm64/boot/dts/qcom/sm6125.dtsi
++index 97b787b8e..9c14d74fd 100644
++--- a/arch/arm64/boot/dts/qcom/sm6125.dtsi
+++++ b/arch/arm64/boot/dts/qcom/sm6125.dtsi
++@@ -372,6 +372,8 @@ rmtfs_mem: rmtfs {
++ 			compatible = "qcom,rmtfs-mem";
++ 			size = <0x0 0x202000>;
++ 			alignment = <0x0 0x100000>;
+++			/* The modem only addresses the low 4 GiB */
+++			alloc-ranges = <0x0 0x40000000 0x0 0xc0000000>;
++ 			no-map;
++ 
++ 			qcom,client-id = <1>;
++@@ -1774,7 +1776,6 @@ wifi: wifi@c800000 {
++ 				     <GIC_SPI 368 IRQ_TYPE_LEVEL_HIGH>,
++ 				     <GIC_SPI 369 IRQ_TYPE_LEVEL_HIGH>;
++ 			iommus = <&apps_smmu 0x80 0x1>;
++-			qcom,msa-fixed-perm;
++ 			status = "disabled";
++ 		};
++ 
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0005-wifi-ath10k-detect-WCN3990-firmware-with-regulatory-.patch b/device/testing/linux-nura-qcom-sm61x5/0005-wifi-ath10k-detect-WCN3990-firmware-with-regulatory-.patch
+new file mode 100644
+index 0000000000..dc5189f03d
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0005-wifi-ath10k-detect-WCN3990-firmware-with-regulatory-.patch
+@@ -0,0 +1,104 @@
++From c2220d426a836cd08d040807946d6565025510a4 Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 16:56:12 +0100
++Subject: [PATCH 5/7] wifi: ath10k: detect WCN3990 firmware with regulatory
++ offload
++
++WCN3990 HL3.x firmware does regulatory offload and sends
++WMI_REG_CHAN_LIST_CC_EVENTID during init. Record that, so that the
++behaviour this firmware needs can be keyed on it, and log the event.
++---
++ drivers/net/wireless/ath/ath10k/core.h    |  2 ++
++ drivers/net/wireless/ath/ath10k/wmi-tlv.c | 25 +++++++++++++++++++++++
++ drivers/net/wireless/ath/ath10k/wmi-tlv.h | 19 +++++++++++++++++
++ 3 files changed, 46 insertions(+)
++
++diff --git a/drivers/net/wireless/ath/ath10k/core.h b/drivers/net/wireless/ath/ath10k/core.h
++index dfee43261..eb7d0d1a2 100644
++--- a/drivers/net/wireless/ath/ath10k/core.h
+++++ b/drivers/net/wireless/ath/ath10k/core.h
++@@ -191,6 +191,8 @@ struct ath10k_mem_chunk {
++ 
++ struct ath10k_wmi {
++ 	enum ath10k_htc_ep_id eid;
+++	/* Set when the firmware does regulatory offload (WCN3990 HL3.x) */
+++	bool reg_offload;
++ 	struct completion service_ready;
++ 	struct completion unified_ready;
++ 	struct completion barrier;
++diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.c b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
++index 01f2d1fa9..2c7114051 100644
++--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
++@@ -636,6 +636,28 @@ static int ath10k_wmi_tlv_event_peer_delete_resp(struct ath10k *ar,
++ /* TLV ops */
++ /***********/
++ 
+++static void ath10k_wmi_tlv_event_reg_chan_list(struct ath10k *ar,
+++					      struct sk_buff *skb)
+++{
+++	const struct wmi_tlv *tlv = (void *)skb->data;
+++	const struct wmi_tlv_reg_chan_list_cc_ev *ev;
+++	u32 alpha2;
+++
+++	ar->wmi.reg_offload = true;
+++
+++	if (skb->len < sizeof(*tlv) + sizeof(*ev))
+++		return;
+++
+++	ev = (void *)tlv->value;
+++	alpha2 = __le32_to_cpu(ev->alpha2);
+++	ath10k_dbg(ar, ATH10K_DBG_REGULATORY,
+++		   "fw regulatory: status %u alpha2 %c%c rules 2g %u 5g %u\n",
+++		   __le32_to_cpu(ev->status_code),
+++		   alpha2 & 0xff, (alpha2 >> 8) & 0xff,
+++		   __le32_to_cpu(ev->num_2g_reg_rules),
+++		   __le32_to_cpu(ev->num_5g_reg_rules));
+++}
+++
++ static void ath10k_wmi_tlv_op_rx(struct ath10k *ar, struct sk_buff *skb)
++ {
++ 	struct wmi_cmd_hdr *cmd_hdr;
++@@ -799,6 +821,9 @@ static void ath10k_wmi_tlv_op_rx(struct ath10k *ar, struct sk_buff *skb)
++ 	case WMI_TLV_MGMT_TX_BUNDLE_COMPLETION_EVENTID:
++ 		ath10k_wmi_event_mgmt_tx_bundle_compl(ar, skb);
++ 		break;
+++	case WMI_TLV_REG_CHAN_LIST_CC_EVENTID:
+++		ath10k_wmi_tlv_event_reg_chan_list(ar, skb);
+++		break;
++ 	default:
++ 		ath10k_dbg(ar, ATH10K_DBG_WMI, "Unknown eventid: %d\n", id);
++ 		break;
++diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.h b/drivers/net/wireless/ath/ath10k/wmi-tlv.h
++index ea18ed893..0bc0a9d37 100644
++--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.h
+++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.h
++@@ -1882,6 +1882,25 @@ struct wmi_tlv_vdev_start_cmd {
++ 	__le32 disable_hw_ack;
++ } __packed;
++ 
+++#define WMI_TLV_REG_CHAN_LIST_CC_EVENTID 0x3a001
+++
+++struct wmi_tlv_reg_chan_list_cc_ev {
+++	__le32 status_code;
+++	__le32 phy_id;
+++	__le32 alpha2;
+++	__le32 num_phy;
+++	__le32 country_id;
+++	__le32 domain_code;
+++	__le32 dfs_region;
+++	__le32 phybitmap;
+++	__le32 min_bw_2g;
+++	__le32 max_bw_2g;
+++	__le32 min_bw_5g;
+++	__le32 max_bw_5g;
+++	__le32 num_2g_reg_rules;
+++	__le32 num_5g_reg_rules;
+++} __packed;
+++
++ enum {
++ 	WMI_TLV_PEER_TYPE_DEFAULT = 0, /* generic / non-BSS / self-peer */
++ 	WMI_TLV_PEER_TYPE_BSS = 1,
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0006-wifi-ath10k-create-the-BSS-peer-before-station-vdev-.patch b/device/testing/linux-nura-qcom-sm61x5/0006-wifi-ath10k-create-the-BSS-peer-before-station-vdev-.patch
+new file mode 100644
+index 0000000000..13c1c35fbe
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0006-wifi-ath10k-create-the-BSS-peer-before-station-vdev-.patch
+@@ -0,0 +1,94 @@
++From ca3a382bbe9970af7ba4b25dc5c957350667007f Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 16:56:34 +0100
++Subject: [PATCH 6/7] wifi: ath10k: create the BSS peer before station vdev
++ start on WCN3990 HL3.x
++
++WCN3990 HL3.x firmware (with regulatory offload) rejects the vdev
++start of a station with status -1 unless its BSS peer already exists.
++The vendor driver creates the BSS peer first; mac80211 already knows
++the BSSID when it assigns the channel context, so do the same, and let
++ath10k_peer_create() reuse that peer when the station is added.
++
++Monitor vdevs are not affected, which is how this was narrowed down.
++---
++ drivers/net/wireless/ath/ath10k/mac.c | 35 +++++++++++++++++++++++++++
++ 1 file changed, 35 insertions(+)
++
++diff --git a/drivers/net/wireless/ath/ath10k/mac.c b/drivers/net/wireless/ath/ath10k/mac.c
++index 8e604697d..532337b1d 100644
++--- a/drivers/net/wireless/ath/ath10k/mac.c
+++++ b/drivers/net/wireless/ath/ath10k/mac.c
++@@ -744,6 +744,19 @@ static int ath10k_peer_create(struct ath10k *ar,
++ 
++ 	lockdep_assert_held(&ar->conf_mutex);
++ 
+++	/* The BSS peer of a station may already exist: on firmware with
+++	 * regulatory offload it is created before the vdev start.
+++	 */
+++	spin_lock_bh(&ar->data_lock);
+++	peer = ath10k_peer_find(ar, vdev_id, addr);
+++	if (peer) {
+++		peer->vif = vif;
+++		peer->sta = sta;
+++		spin_unlock_bh(&ar->data_lock);
+++		return 0;
+++	}
+++	spin_unlock_bh(&ar->data_lock);
+++
++ 	/* Each vdev consumes a peer entry as well. */
++ 	if (ar->num_peers + list_count_nodes(&ar->arvifs) >= ar->max_num_peers)
++ 		return -ENOBUFS;
++@@ -1508,6 +1521,7 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
++ 				     const struct cfg80211_chan_def *chandef,
++ 				     bool restart)
++ {
+++	const u8 *bss_peer = NULL;
++ 	struct ath10k *ar = arvif->ar;
++ 	struct wmi_vdev_start_request_arg arg = {};
++ 	int ret = 0;
++@@ -1549,6 +1563,23 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
++ 		   arg.vdev_id, arg.channel.freq,
++ 		   ath10k_wmi_phymode_str(arg.channel.mode));
++ 
+++	/* WCN3990 HL3.x firmware rejects the vdev start of a station whose
+++	 * BSS peer does not exist yet. The vendor driver creates that peer
+++	 * first, and mac80211 already knows the BSSID here.
+++	 */
+++	if (!restart && arvif->vdev_type == WMI_VDEV_TYPE_STA &&
+++	    ar->wmi.reg_offload && arvif->vif->bss_conf.bssid &&
+++	    is_valid_ether_addr(arvif->vif->bss_conf.bssid)) {
+++		bss_peer = arvif->vif->bss_conf.bssid;
+++		ret = ath10k_peer_create(ar, arvif->vif, NULL, arg.vdev_id,
+++					 bss_peer, WMI_PEER_TYPE_DEFAULT);
+++		if (ret) {
+++			ath10k_warn(ar, "failed to create bss peer %pM before vdev %i start: %d\n",
+++				    bss_peer, arg.vdev_id, ret);
+++			return ret;
+++		}
+++	}
+++
++ 	if (restart)
++ 		ret = ath10k_wmi_vdev_restart(ar, &arg);
++ 	else
++@@ -1557,6 +1588,8 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
++ 	if (ret) {
++ 		ath10k_warn(ar, "failed to start WMI vdev %i: %d\n",
++ 			    arg.vdev_id, ret);
+++		if (bss_peer)
+++			ath10k_peer_delete(ar, arg.vdev_id, bss_peer);
++ 		return ret;
++ 	}
++ 
++@@ -1565,6 +1598,8 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
++ 		ath10k_warn(ar,
++ 			    "failed to synchronize setup for vdev %i restart %d: %d\n",
++ 			    arg.vdev_id, restart, ret);
+++		if (bss_peer)
+++			ath10k_peer_delete(ar, arg.vdev_id, bss_peer);
++ 		return ret;
++ 	}
++ 
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/0007-LOCAL-arm64-dts-qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch b/device/testing/linux-nura-qcom-sm61x5/0007-LOCAL-arm64-dts-qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch
+new file mode 100644
+index 0000000000..2cba592d46
+--- /dev/null
++++ b/device/testing/linux-nura-qcom-sm61x5/0007-LOCAL-arm64-dts-qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch
+@@ -0,0 +1,27 @@
++From 35ae5b6bea865cb0c7f6d5eba82da16c1e618654 Mon Sep 17 00:00:00 2001
++From: Valerio Bosco <valerio.bosco01@gmail.com>
++Date: Thu, 19 Nov 2026 16:56:35 +0100
++Subject: [PATCH 7/7] LOCAL: arm64: dts: qcom: sm6125-xiaomi-ginkgo: Fixed WiFi
++ MAC for easy-server
++
++The WCN3990 firmware has no MAC address. Use a locally administered
++one derived from this phone's serial number. Not for upstream.
++---
++ arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi | 2 ++
++ 1 file changed, 2 insertions(+)
++
++diff --git a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++index 9ccdf3558..072f7b30a 100644
++--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
+++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++@@ -388,5 +388,7 @@ &wifi {
++ 	vdd-1.3-rfa-supply = <&vreg_l17a>;
++ 	vdd-3.3-ch0-supply = <&vreg_l23a>;
++ 	qcom,calibration-variant = "xiaomi_ginkgo";
+++	/* easy-server: fixed, locally administered MAC for this phone */
+++	local-mac-address = [02 15 ed af df 01];
++ 	status = "okay";
++ };
++-- 
++2.55.0
++
+diff --git a/device/testing/linux-nura-qcom-sm61x5/APKBUILD b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+index 8414af7f9e..3b4e9439ba 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/APKBUILD
++++ b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+@@ -3,7 +3,7 @@ maintainer="Barnabas Czeman <barnabas.czeman@postmarketos.org>"
+ _flavor="nura-qcom-sm61x5"
+ pkgname=linux-$_flavor
+ pkgver=7.2.3
+-pkgrel=0
++pkgrel=14
+ pkgdesc="Close to mainline linux kernel for Qualcomm Snapdragon SM61x5"
+ arch="aarch64"
+ _carch="arm64"
+@@ -35,6 +35,13 @@ _tag="$pkgver-r0"
+ source="
+ 	$pkgname-v$_tag.tar.gz::https://codeberg.org/sm61x5-mainline/linux/archive/v$_tag.tar.gz
+ 	config-$_flavor.aarch64
++	0001-arm64-dts-qcom-sm6125-Add-modem-remoteproc-and-WCN39.patch
++	0002-soc-qcom-pd-mapper-Add-SM6125-support.patch
++	0003-wifi-ath10k-skip-quiet-mode-on-WCN3990.patch
++	0004-arm64-dts-qcom-sm6125-Fix-rmtfs-and-WiFi-bring-up-on.patch
++	0005-wifi-ath10k-detect-WCN3990-firmware-with-regulatory-.patch
++	0006-wifi-ath10k-create-the-BSS-peer-before-station-vdev-.patch
++	0007-LOCAL-arm64-dts-qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch
+ "
+ builddir="$srcdir/linux"
+ 
+@@ -71,4 +78,11 @@ package() {
+ sha512sums="
+ 2a6393212c413cf3812c2293d074fc9b7f82dec01c740251fe390b0633484b247e95e886493cbec77e6ef9741aebe0a4134c2218672424b332ae119c22566f23  linux-nura-qcom-sm61x5-v7.2.3-r0.tar.gz
+ c84672dd702acf5cdad7ed57ffa6aaeb4d0cc3c71d1ef4c9f5a1a2450e0f3d085f331c4489ec345c63a89f753c882ce42ba0d661928cd2d4c393f1144286d2b1  config-nura-qcom-sm61x5.aarch64
++4b6648fdb0ca93464cab8bcdb9c0a1eeb45d4c77fafaf167d6f68b354c84ae430ca157a22d941829ad48cfd7c34244c7d6a561f1811dd115ef82f075b2e39df1  0001-arm64-dts-qcom-sm6125-Add-modem-remoteproc-and-WCN39.patch
++8cfc9c8472d97a6aab9eaad27294d2531eeb09d57efbbbde853c8e2c3bc4112bd96dde9718f87de971a440cb0b16e6b278dc1ab44c1137f5c4a06b6ee007de68  0002-soc-qcom-pd-mapper-Add-SM6125-support.patch
++d0ddd2b878a999ca161b545aee7c3e9efa120de8d3e0ce71214d8fa0fc84af072a6cc3e53d467030fcf3db9f8f2db19c01bdca2e710742c3bcb4dd1d0a5969ee  0003-wifi-ath10k-skip-quiet-mode-on-WCN3990.patch
++1f938963fec2b5a619d5ccc932c3b5d995001fe92ad3e8c14583ec16687e94652f0ef2b48db629c5c406579c10041a677372331d64496069ab937afef8bb0398  0004-arm64-dts-qcom-sm6125-Fix-rmtfs-and-WiFi-bring-up-on.patch
++dca4ea1fcaed6ccfbc8f5a09b2f71a2e5769403c61316dae3c904a34d56da1fdb290ed195f6204c777b58d7e4fedee9df81412b807494486ae57bf0ec1e1d6e3  0005-wifi-ath10k-detect-WCN3990-firmware-with-regulatory-.patch
++419ddf6ffc92ef00992d5df91ea26762bd59a6775e8c46f2af6f7efb5f9a31b3da2fae904d429da716244036876d37b5e59c16948d355d6a0cc621cb1a0d83e5  0006-wifi-ath10k-create-the-BSS-peer-before-station-vdev-.patch
++daf536ba72223a9713aa4e1aa9c07845ba5f421f53d79efc9e32fae03824dd0a299aae220b2799987560162fd201f4bf64a2acb61b74b5359eebca625080d453  0007-LOCAL-arm64-dts-qcom-sm6125-xiaomi-ginkgo-Fixed-WiFi.patch
+ "
+-- 
+2.55.0
+

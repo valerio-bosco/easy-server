@@ -1,0 +1,94 @@
+From ca3a382bbe9970af7ba4b25dc5c957350667007f Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 16:56:34 +0100
+Subject: [PATCH 6/7] wifi: ath10k: create the BSS peer before station vdev
+ start on WCN3990 HL3.x
+
+WCN3990 HL3.x firmware (with regulatory offload) rejects the vdev
+start of a station with status -1 unless its BSS peer already exists.
+The vendor driver creates the BSS peer first; mac80211 already knows
+the BSSID when it assigns the channel context, so do the same, and let
+ath10k_peer_create() reuse that peer when the station is added.
+
+Monitor vdevs are not affected, which is how this was narrowed down.
+---
+ drivers/net/wireless/ath/ath10k/mac.c | 35 +++++++++++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/mac.c b/drivers/net/wireless/ath/ath10k/mac.c
+index 8e604697d..532337b1d 100644
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -744,6 +744,19 @@ static int ath10k_peer_create(struct ath10k *ar,
+ 
+ 	lockdep_assert_held(&ar->conf_mutex);
+ 
++	/* The BSS peer of a station may already exist: on firmware with
++	 * regulatory offload it is created before the vdev start.
++	 */
++	spin_lock_bh(&ar->data_lock);
++	peer = ath10k_peer_find(ar, vdev_id, addr);
++	if (peer) {
++		peer->vif = vif;
++		peer->sta = sta;
++		spin_unlock_bh(&ar->data_lock);
++		return 0;
++	}
++	spin_unlock_bh(&ar->data_lock);
++
+ 	/* Each vdev consumes a peer entry as well. */
+ 	if (ar->num_peers + list_count_nodes(&ar->arvifs) >= ar->max_num_peers)
+ 		return -ENOBUFS;
+@@ -1508,6 +1521,7 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
+ 				     const struct cfg80211_chan_def *chandef,
+ 				     bool restart)
+ {
++	const u8 *bss_peer = NULL;
+ 	struct ath10k *ar = arvif->ar;
+ 	struct wmi_vdev_start_request_arg arg = {};
+ 	int ret = 0;
+@@ -1549,6 +1563,23 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
+ 		   arg.vdev_id, arg.channel.freq,
+ 		   ath10k_wmi_phymode_str(arg.channel.mode));
+ 
++	/* WCN3990 HL3.x firmware rejects the vdev start of a station whose
++	 * BSS peer does not exist yet. The vendor driver creates that peer
++	 * first, and mac80211 already knows the BSSID here.
++	 */
++	if (!restart && arvif->vdev_type == WMI_VDEV_TYPE_STA &&
++	    ar->wmi.reg_offload && arvif->vif->bss_conf.bssid &&
++	    is_valid_ether_addr(arvif->vif->bss_conf.bssid)) {
++		bss_peer = arvif->vif->bss_conf.bssid;
++		ret = ath10k_peer_create(ar, arvif->vif, NULL, arg.vdev_id,
++					 bss_peer, WMI_PEER_TYPE_DEFAULT);
++		if (ret) {
++			ath10k_warn(ar, "failed to create bss peer %pM before vdev %i start: %d\n",
++				    bss_peer, arg.vdev_id, ret);
++			return ret;
++		}
++	}
++
+ 	if (restart)
+ 		ret = ath10k_wmi_vdev_restart(ar, &arg);
+ 	else
+@@ -1557,6 +1588,8 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
+ 	if (ret) {
+ 		ath10k_warn(ar, "failed to start WMI vdev %i: %d\n",
+ 			    arg.vdev_id, ret);
++		if (bss_peer)
++			ath10k_peer_delete(ar, arg.vdev_id, bss_peer);
+ 		return ret;
+ 	}
+ 
+@@ -1565,6 +1598,8 @@ static int ath10k_vdev_start_restart(struct ath10k_vif *arvif,
+ 		ath10k_warn(ar,
+ 			    "failed to synchronize setup for vdev %i restart %d: %d\n",
+ 			    arg.vdev_id, restart, ret);
++		if (bss_peer)
++			ath10k_peer_delete(ar, arg.vdev_id, bss_peer);
+ 		return ret;
+ 	}
+ 
+-- 
+2.55.0
+

@@ -1,0 +1,48 @@
+From 562f2793cac02a7d5b45e8d092eb97268a254c81 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 17:04:25 +0100
+Subject: [PATCH 3/3] firmware-xiaomi-ginkgo: new local package (blobs not
+ included)
+
+---
+ .../testing/firmware-xiaomi-ginkgo/APKBUILD   | 28 +++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+ create mode 100644 device/testing/firmware-xiaomi-ginkgo/APKBUILD
+
+diff --git a/device/testing/firmware-xiaomi-ginkgo/APKBUILD b/device/testing/firmware-xiaomi-ginkgo/APKBUILD
+new file mode 100644
+index 0000000000..b6197c0cdd
+--- /dev/null
++++ b/device/testing/firmware-xiaomi-ginkgo/APKBUILD
+@@ -0,0 +1,28 @@
++# Firmware estratto dalla partizione modem del telefono (solo uso locale)
++pkgname=firmware-xiaomi-ginkgo
++pkgver=1
++pkgrel=1
++pkgdesc="Firmware for Xiaomi Redmi Note 8 (modem, WiFi)"
++url="https://nura.eco"
++arch="aarch64"
++license="proprietary"
++options="!check !strip !archcheck !tracedeps pmb:cross-native"
++# board-2.bin: generato da bdwlan.b0e con scripts/make-board2.py di easy-server
++source="modem.mbn wlanmdsp.mbn bdwlan.tar board-2.bin"
++
++package() {
++	local fw="$pkgdir"/lib/firmware/qcom/sm6125/xiaomi/ginkgo
++	install -Dm644 "$srcdir"/modem.mbn "$fw"/modem.mbn
++	install -Dm644 "$srcdir"/wlanmdsp.mbn "$fw"/wlanmdsp.mbn
++	mkdir -p "$fw"/bdwlan
++	tar xf "$srcdir"/bdwlan.tar -C "$fw"/bdwlan
++	# updates/ ha la precedenza su linux-firmware-ath10k
++	install -Dm644 "$srcdir"/board-2.bin \
++		"$pkgdir"/lib/firmware/updates/ath10k/WCN3990/hw1.0/board-2.bin
++}
++sha512sums="
++449b20e8d8b77754abd669cef3b3c32728e25b37b59c98093fb4fc9231d4818da0c81192a4efa53cdf7c63004289d7b9bf2d2b3c925e9c2a5add6076d87527ab  modem.mbn
++d3536b98219cc44da0ab6fa267794a8b925da9d0ed76958a76ce45606206431aa11a0aafb2a5f071dfacecfe6e10966ccbaa55d3f2483e3204855a4c224c82f2  wlanmdsp.mbn
++a694f4d26186c67e316b4b6c17830b4432f68503ad37559acc7ef7dd3187671ff5cc0b540278aa39c8b2f7f5aeeeabe162055c162ce6b195209dd75ce751e6b8  bdwlan.tar
++966fd85c8e9f424cb30b8f8fffa23c19d2c162651e1d69885ffea4bb3e4fa05b9493d988ed2aa22e547588898b1a39953f29c875b74bc1373a17e9c804c438ae  board-2.bin
++"
+-- 
+2.55.0
+

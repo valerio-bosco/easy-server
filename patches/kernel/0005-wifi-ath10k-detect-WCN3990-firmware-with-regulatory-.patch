@@ -1,0 +1,104 @@
+From c2220d426a836cd08d040807946d6565025510a4 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 16:56:12 +0100
+Subject: [PATCH 5/7] wifi: ath10k: detect WCN3990 firmware with regulatory
+ offload
+
+WCN3990 HL3.x firmware does regulatory offload and sends
+WMI_REG_CHAN_LIST_CC_EVENTID during init. Record that, so that the
+behaviour this firmware needs can be keyed on it, and log the event.
+---
+ drivers/net/wireless/ath/ath10k/core.h    |  2 ++
+ drivers/net/wireless/ath/ath10k/wmi-tlv.c | 25 +++++++++++++++++++++++
+ drivers/net/wireless/ath/ath10k/wmi-tlv.h | 19 +++++++++++++++++
+ 3 files changed, 46 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/core.h b/drivers/net/wireless/ath/ath10k/core.h
+index dfee43261..eb7d0d1a2 100644
+--- a/drivers/net/wireless/ath/ath10k/core.h
++++ b/drivers/net/wireless/ath/ath10k/core.h
+@@ -191,6 +191,8 @@ struct ath10k_mem_chunk {
+ 
+ struct ath10k_wmi {
+ 	enum ath10k_htc_ep_id eid;
++	/* Set when the firmware does regulatory offload (WCN3990 HL3.x) */
++	bool reg_offload;
+ 	struct completion service_ready;
+ 	struct completion unified_ready;
+ 	struct completion barrier;
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.c b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+index 01f2d1fa9..2c7114051 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.c
++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+@@ -636,6 +636,28 @@ static int ath10k_wmi_tlv_event_peer_delete_resp(struct ath10k *ar,
+ /* TLV ops */
+ /***********/
+ 
++static void ath10k_wmi_tlv_event_reg_chan_list(struct ath10k *ar,
++					      struct sk_buff *skb)
++{
++	const struct wmi_tlv *tlv = (void *)skb->data;
++	const struct wmi_tlv_reg_chan_list_cc_ev *ev;
++	u32 alpha2;
++
++	ar->wmi.reg_offload = true;
++
++	if (skb->len < sizeof(*tlv) + sizeof(*ev))
++		return;
++
++	ev = (void *)tlv->value;
++	alpha2 = __le32_to_cpu(ev->alpha2);
++	ath10k_dbg(ar, ATH10K_DBG_REGULATORY,
++		   "fw regulatory: status %u alpha2 %c%c rules 2g %u 5g %u\n",
++		   __le32_to_cpu(ev->status_code),
++		   alpha2 & 0xff, (alpha2 >> 8) & 0xff,
++		   __le32_to_cpu(ev->num_2g_reg_rules),
++		   __le32_to_cpu(ev->num_5g_reg_rules));
++}
++
+ static void ath10k_wmi_tlv_op_rx(struct ath10k *ar, struct sk_buff *skb)
+ {
+ 	struct wmi_cmd_hdr *cmd_hdr;
+@@ -799,6 +821,9 @@ static void ath10k_wmi_tlv_op_rx(struct ath10k *ar, struct sk_buff *skb)
+ 	case WMI_TLV_MGMT_TX_BUNDLE_COMPLETION_EVENTID:
+ 		ath10k_wmi_event_mgmt_tx_bundle_compl(ar, skb);
+ 		break;
++	case WMI_TLV_REG_CHAN_LIST_CC_EVENTID:
++		ath10k_wmi_tlv_event_reg_chan_list(ar, skb);
++		break;
+ 	default:
+ 		ath10k_dbg(ar, ATH10K_DBG_WMI, "Unknown eventid: %d\n", id);
+ 		break;
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.h b/drivers/net/wireless/ath/ath10k/wmi-tlv.h
+index ea18ed893..0bc0a9d37 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.h
++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.h
+@@ -1882,6 +1882,25 @@ struct wmi_tlv_vdev_start_cmd {
+ 	__le32 disable_hw_ack;
+ } __packed;
+ 
++#define WMI_TLV_REG_CHAN_LIST_CC_EVENTID 0x3a001
++
++struct wmi_tlv_reg_chan_list_cc_ev {
++	__le32 status_code;
++	__le32 phy_id;
++	__le32 alpha2;
++	__le32 num_phy;
++	__le32 country_id;
++	__le32 domain_code;
++	__le32 dfs_region;
++	__le32 phybitmap;
++	__le32 min_bw_2g;
++	__le32 max_bw_2g;
++	__le32 min_bw_5g;
++	__le32 max_bw_5g;
++	__le32 num_2g_reg_rules;
++	__le32 num_5g_reg_rules;
++} __packed;
++
+ enum {
+ 	WMI_TLV_PEER_TYPE_DEFAULT = 0, /* generic / non-BSS / self-peer */
+ 	WMI_TLV_PEER_TYPE_BSS = 1,
+-- 
+2.55.0
+

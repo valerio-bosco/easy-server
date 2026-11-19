@@ -118,3 +118,25 @@ Fix: `0012` crea il peer del BSS (BSSID già noto a mac80211) prima del vdev sta
 
 Da fare: ripulire le patch (togliere quelle `DEBUG`, capire quali delle 0005-0009 servono davvero),
 MAC stabile (ora casuale a ogni avvio), segnale debole (-80 dBm), mandare upstream.
+
+## Stato Wi-Fi dopo la pulizia (19 nov 2026, 16:05)
+Serie pulita, testata con due riavvii: connessione automatica, MAC fisso `02:15:ed:af:df:01`,
+IP `192.168.1.17` stabile, firmware `firmware-5.bin` standard.
+
+Patch kernel (`patches/kernel/`):
+| # | Cosa | Upstream? |
+|---|------|-----------|
+| 0001 | DT SM6125: rmtfs, smp2p, modem PAS, nodo wifi; attivazione su ginkgo | sì |
+| 0002 | pd-mapper: SM6125 | sì |
+| 0003 | ath10k: niente "quiet mode" su WCN3990 (patch proposta a marzo 2026) | sì |
+| 0004 | DT: rmtfs sotto 4 GiB, niente `msa-fixed-perm`, alimentazioni WCN3990 accese | sì |
+| 0005 | ath10k: riconosce i firmware con regulatory offload (HL3.x) | sì |
+| 0006 | ath10k: crea il peer del BSS prima del vdev start (HL3.x) | sì |
+| 0007 | DT: MAC fisso di questo telefono | **no, solo locale** |
+
+Non servivano (scartate, restano nel branch `experiments` di `work/kernel/linux`): campi
+`preferred_tx/rx_streams`, DTIM/beacon non nulli, self peer dei client, MAC via QMI.
+
+Patch pmaports (`patches/pmaports/`): settori 512 byte, kernel con le patch, ricetta
+`firmware-xiaomi-ginkgo` (i file proprietari restano in `work/`, fuori da git).
+Calibrazione in uso: `bdwlan.b0e` (`bdwlan.bin` non è stato riprovato dopo la soluzione).
