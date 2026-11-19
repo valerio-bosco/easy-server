@@ -29,7 +29,7 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - [x] 0. Strada scelta: abilitare noi il Wi-Fi su Nura
 - [x] 1. Strumenti sul PC (NixOS): `android-tools` (adb/fastboot), `pmbootstrap`
 - [x] 2. Confermare codename + backup partizioni firmware dal telefono (modem, persist, bluetooth, dsp)
-- [ ] 3. Build Nura per ginkgo e avvio **senza flash** (`fastboot boot`), SSH via USB
+- [x] 3. Build Nura per ginkgo, flash e SSH via USB
 - [ ] 4. Patch kernel: smp2p + remoteproc MPSS + nodo wifi in `sm6125.dtsi`, attivazione in ginkgo
 - [ ] 5. Pacchetto firmware ginkgo, test, iterazioni
 - [ ] 6. Install definitiva + servizi del server
@@ -40,3 +40,14 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - Backup in `backups/` (escluso da git: contiene IMEI). Checksum verificati sul telefono per persist, modemst1, fsg.
 - La partizione `modem` (FAT) contiene tutto il necessario per il Wi-Fi: `modem.mdt`/`modem.bXX`,
   `wlanmdsp.mbn`, `bdwlan.*` (calibrazione scheda). Bonus: `adsp`, `cdsp`, `venus` (audio, DSP, video).
+
+## Note step 3 (19 nov 2026)
+- `pmbootstrap` gira in Docker (`scripts/pmb`), perché qui `sudo` chiede la password.
+- Gestore dei servizi: OpenRC (i pacchetti di systemd-edge oggi sono rotti).
+- `fastboot boot` sul ginkgo non funziona: il kernel va scritto nella partizione `boot`.
+- Va svuotata `dtbo` (`fastboot erase dtbo`): le patch di LineageOS fanno scartare al bootloader il devicetree mainline.
+- Bug nel pacchetto `device-xiaomi-ginkgo`: settori da 4096 byte (giusti per UFS), ma il Note 8 ha eMMC da 512.
+  Patch in `patches/pmaports/` (da mandare upstream).
+- Accesso: `scripts/ssh` (chiave del progetto in `work/ssh/`), oppure `ssh easy@172.16.42.1`.
+- Il sistema non vede la batteria: c'è solo `tcpm-source-psy` (controller USB-C).
+- Il modello è da 4 GB di RAM; la root ha 47 GB.

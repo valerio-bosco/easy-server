@@ -1,0 +1,49 @@
+From 1aa93cacb5fb6e0ae5d4e3bc0905b8fc6f57d511 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 13:55:49 +0100
+Subject: [PATCH] device-xiaomi-ginkgo: use 512-byte sectors for rootfs image
+
+The Redmi Note 8 uses eMMC (512-byte logical sectors), not UFS.
+With 4096 the GPT header lands at the wrong offset and the
+initramfs fails to mount the subpartitions.
+---
+ device/testing/device-xiaomi-ginkgo/APKBUILD   | 4 ++--
+ device/testing/device-xiaomi-ginkgo/deviceinfo | 1 -
+ 2 files changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/device/testing/device-xiaomi-ginkgo/APKBUILD b/device/testing/device-xiaomi-ginkgo/APKBUILD
+index e7329a5fb6..3691efc6b0 100644
+--- a/device/testing/device-xiaomi-ginkgo/APKBUILD
++++ b/device/testing/device-xiaomi-ginkgo/APKBUILD
+@@ -4,7 +4,7 @@ maintainer="Biswapriyo Nath <nathbappai@gmail.com>"
+ pkgname=device-xiaomi-ginkgo
+ pkgdesc="Xiaomi Redmi Note 8"
+ pkgver=1
+-pkgrel=0
++pkgrel=1
+ url="https://nura.eco"
+ license="MIT"
+ arch="aarch64"
+@@ -29,6 +29,6 @@ package() {
+ }
+ 
+ sha512sums="
+-17e52b17fcf723b41cb179e11595f2c40b4eb98a67e590a4e7435159e01849b5b6947d8240d09950022d796260a2b9f2ff6157778e58171a7f9a1ae2b9bc9330  deviceinfo
++c86ee797c7960477f5cd9d9f794872d7f3bf8fc01d9a6340bc2d93350d5cc70af864f494b061ccb0fc826bedc5a237a9c2ece71934048799c79ad6ace22cc7f4  deviceinfo
+ 2b5d4ffa85b94bb81e21883c64955480fb09d50f7dd52118763f6b0b136ba7e3efe08ef29a759fa00ec1d7d0a9e87ba08d41f378452e0f41ff9881db34ec777c  kernel-cmdline.conf
+ "
+diff --git a/device/testing/device-xiaomi-ginkgo/deviceinfo b/device/testing/device-xiaomi-ginkgo/deviceinfo
+index cf7fc42934..770589d03b 100644
+--- a/device/testing/device-xiaomi-ginkgo/deviceinfo
++++ b/device/testing/device-xiaomi-ginkgo/deviceinfo
+@@ -19,7 +19,6 @@ deviceinfo_flash_method="fastboot"
+ deviceinfo_generate_bootimg="true"
+ deviceinfo_flash_fastboot_partition_vbmeta="vbmeta"
+ deviceinfo_append_dtb="true"
+-deviceinfo_rootfs_image_sector_size="4096"
+ deviceinfo_flash_pagesize="4096"
+ deviceinfo_flash_sparse="true"
+ deviceinfo_flash_offset_base="0x00000000"
+-- 
+2.55.0
+

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# SSH sul telefono con la chiave del progetto (work/ssh, fuori da git)
+root="$(cd "$(dirname "$0")/.." && pwd)"
+exec ssh -i "$root/work/ssh/id_ed25519" -o IdentitiesOnly=yes -o BatchMode=yes \
+  -o UserKnownHostsFile="$root/work/ssh/known_hosts" -o StrictHostKeyChecking=accept-new \
+  easy@"${EASY_HOST:-172.16.42.1}" "$@"
