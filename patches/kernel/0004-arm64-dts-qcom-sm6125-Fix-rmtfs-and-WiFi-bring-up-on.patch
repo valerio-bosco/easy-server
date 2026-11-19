@@ -1,8 +1,8 @@
 From cb6ad5470001481dcf27b7ffa642ebddaf9483ab Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 15:17:27 +0100
-Subject: [PATCH 4/4] arm64: dts: qcom: sm6125: Fix rmtfs and WiFi bring-up on
- ginkgo
+Subject: [PATCH 04/10] arm64: dts: qcom: sm6125: Fix rmtfs and WiFi bring-up
+ on ginkgo
 
 - Allocate rmtfs below 4 GiB: the modem cannot address it otherwise.
 - Drop qcom,msa-fixed-perm: on SM6125 the host must assign the MSA

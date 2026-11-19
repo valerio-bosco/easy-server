@@ -1,0 +1,84 @@
+From fe644d0a988a35f33c1324e97ab69b2ab227ce51 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 16:17:50 +0100
+Subject: [PATCH 07/10] wifi: ath10k: create a self peer on WCN3990 HL3.x
+ station vdevs
+
+Monitor vdevs start fine on WCN3990 HL3.x firmware, station vdevs are
+rejected with vdev start status -1. The vendor driver creates a self
+peer for station vdevs. The firmware does not map it to the host, so
+create and delete it with plain WMI calls.
+---
+ drivers/net/wireless/ath/ath10k/mac.c | 35 ++++++++++++++++++++++++++-
+ 1 file changed, 34 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/mac.c b/drivers/net/wireless/ath/ath10k/mac.c
+index 0c57d57ed..43e7eea09 100644
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -5567,6 +5567,17 @@ static void ath10k_update_vif_offload(struct ieee80211_hw *hw,
+  * for P2P_FIND/GO_NEG should be handled by checking CCK flag
+  * in the TX packet.
+  */
++/* WCN3990 HL3.x firmware rejects the vdev start of a station vdev that
++ * has no self peer. The firmware does not map that peer to the host, so
++ * it is handled here with plain WMI calls.
++ */
++static bool ath10k_mac_sta_needs_self_peer(struct ath10k *ar,
++					   struct ath10k_vif *arvif)
++{
++	return arvif->vdev_type == WMI_VDEV_TYPE_STA &&
++	       QCA_REV_WCN3990(ar) && ar->wmi.vdev_start_streams;
++}
++
+ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 				struct ieee80211_vif *vif)
+ {
+@@ -5817,6 +5828,18 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 		arvif->peer_id = HTT_INVALID_PEERID;
+ 	}
+ 
++	if (ath10k_mac_sta_needs_self_peer(ar, arvif)) {
++		ret = ath10k_wmi_peer_create(ar, arvif->vdev_id, vif->addr,
++					     WMI_PEER_TYPE_DEFAULT);
++		if (ret) {
++			ath10k_warn(ar, "failed to create vdev %i self peer: %d\n",
++				    arvif->vdev_id, ret);
++			goto err_vdev_delete;
++		}
++		ath10k_dbg(ar, ATH10K_DBG_MAC, "mac vdev %d self peer %pM\n",
++			   arvif->vdev_id, vif->addr);
++	}
++
+ 	if (arvif->vdev_type == WMI_VDEV_TYPE_AP) {
+ 		ret = ath10k_mac_set_kickout(arvif);
+ 		if (ret) {
+@@ -5903,7 +5926,8 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 
+ err_peer_delete:
+ 	if (arvif->vdev_type == WMI_VDEV_TYPE_AP ||
+-	    arvif->vdev_type == WMI_VDEV_TYPE_IBSS) {
++	    arvif->vdev_type == WMI_VDEV_TYPE_IBSS ||
++	    ath10k_mac_sta_needs_self_peer(ar, arvif)) {
+ 		ath10k_wmi_peer_delete(ar, arvif->vdev_id, vif->addr);
+ 		ath10k_wait_for_peer_delete_done(ar, arvif->vdev_id,
+ 						 vif->addr);
+@@ -5977,6 +6001,15 @@ static void ath10k_remove_interface(struct ieee80211_hw *hw,
+ 		kfree(arvif->u.ap.noa_data);
+ 	}
+ 
++	if (ath10k_mac_sta_needs_self_peer(ar, arvif)) {
++		ret = ath10k_wmi_peer_delete(ar, arvif->vdev_id, vif->addr);
++		if (ret)
++			ath10k_warn(ar, "failed to delete vdev %i self peer: %d\n",
++				    arvif->vdev_id, ret);
++		ath10k_wait_for_peer_delete_done(ar, arvif->vdev_id,
++						 vif->addr);
++	}
++
+ 	ath10k_dbg(ar, ATH10K_DBG_MAC, "mac vdev %i delete (remove interface)\n",
+ 		   arvif->vdev_id);
+ 
+-- 
+2.55.0
+

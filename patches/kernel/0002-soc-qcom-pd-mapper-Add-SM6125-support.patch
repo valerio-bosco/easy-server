@@ -1,7 +1,7 @@
 From 13f96fbb06181b8ee65e4ea8a1a08b1fe2263b82 Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 14:49:37 +0100
-Subject: [PATCH 2/4] soc: qcom: pd-mapper: Add SM6125 support
+Subject: [PATCH 02/10] soc: qcom: pd-mapper: Add SM6125 support
 
 SM6125 has the same protection domain layout as SM6115.
 ---

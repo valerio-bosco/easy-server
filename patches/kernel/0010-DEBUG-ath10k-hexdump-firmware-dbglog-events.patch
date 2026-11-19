@@ -1,0 +1,27 @@
+From cbcb9aea5d5b2a5fc425f4b389c50acb0928bf63 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 16:33:32 +0100
+Subject: [PATCH 10/10] DEBUG: ath10k: hexdump firmware dbglog events
+
+---
+ drivers/net/wireless/ath/ath10k/wmi.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/wmi.c b/drivers/net/wireless/ath/ath10k/wmi.c
+index e57588c19..b7bea7b29 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi.c
++++ b/drivers/net/wireless/ath/ath10k/wmi.c
+@@ -2870,6 +2870,10 @@ int ath10k_wmi_event_debug_mesg(struct ath10k *ar, struct sk_buff *skb)
+ 
+ 	trace_ath10k_wmi_dbglog(ar, skb->data, skb->len);
+ 
++	if (ath10k_debug_mask & ATH10K_DBG_WMI_PRINT)
++		print_hex_dump(KERN_INFO, "ath10k dbglog: ", DUMP_PREFIX_OFFSET,
++			       32, 4, skb->data, skb->len, false);
++
+ 	return 0;
+ }
+ 
+-- 
+2.55.0
+

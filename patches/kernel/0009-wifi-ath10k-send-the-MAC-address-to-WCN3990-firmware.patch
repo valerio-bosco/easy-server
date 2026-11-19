@@ -1,0 +1,91 @@
+From 5fc429dd4ef7ae349abc280a6376ed180a45f63d Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 16:28:52 +0100
+Subject: [PATCH 09/10] wifi: ath10k: send the MAC address to WCN3990 firmware
+ over QMI
+
+WCN3990 on phones has no MAC address in OTP: the firmware reports
+00:00:00:00:00:00. The vendor driver sends one with
+QMI_WLFW_MAC_ADDR_REQ before mission mode; do the same.
+---
+ drivers/net/wireless/ath/ath10k/qmi.c | 50 +++++++++++++++++++++++++++
+ 1 file changed, 50 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/qmi.c b/drivers/net/wireless/ath/ath10k/qmi.c
+index 0d74548a5..277caf602 100644
+--- a/drivers/net/wireless/ath/ath10k/qmi.c
++++ b/drivers/net/wireless/ath/ath10k/qmi.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/completion.h>
++#include <linux/etherdevice.h>
+ #include <linux/device.h>
+ #include <linux/debugfs.h>
+ #include <linux/idr.h>
+@@ -512,6 +513,46 @@ ath10k_qmi_cfg_send_sync_msg(struct ath10k *ar,
+ 	return ret;
+ }
+ 
++static int ath10k_qmi_mac_send_sync_msg(struct ath10k *ar, const u8 *mac)
++{
++	struct ath10k_snoc *ar_snoc = ath10k_snoc_priv(ar);
++	struct ath10k_qmi *qmi = ar_snoc->qmi;
++	struct wlfw_mac_addr_resp_msg_v01 resp = {};
++	struct wlfw_mac_addr_req_msg_v01 req = {};
++	struct qmi_txn txn;
++	int ret;
++
++	ret = qmi_txn_init(&qmi->qmi_hdl, &txn,
++			   wlfw_mac_addr_resp_msg_v01_ei, &resp);
++	if (ret < 0)
++		return ret;
++
++	req.mac_addr_valid = 1;
++	ether_addr_copy(req.mac_addr, mac);
++
++	ret = qmi_send_request(&qmi->qmi_hdl, NULL, &txn,
++			       QMI_WLFW_MAC_ADDR_REQ_V01,
++			       WLFW_MAC_ADDR_REQ_MSG_V01_MAX_MSG_LEN,
++			       wlfw_mac_addr_req_msg_v01_ei, &req);
++	if (ret < 0) {
++		qmi_txn_cancel(&txn);
++		return ret;
++	}
++
++	ret = qmi_txn_wait(&txn, ATH10K_QMI_TIMEOUT * HZ);
++	if (ret < 0)
++		return ret;
++
++	if (resp.resp.result != QMI_RESULT_SUCCESS_V01) {
++		ath10k_warn(ar, "qmi mac address rejected: %d\n",
++			    resp.resp.error);
++		return -EINVAL;
++	}
++
++	ath10k_dbg(ar, ATH10K_DBG_QMI, "qmi mac address %pM set\n", mac);
++	return 0;
++}
++
+ int ath10k_qmi_wlan_enable(struct ath10k *ar,
+ 			   struct ath10k_qmi_wlan_enable_cfg *config,
+ 			   enum wlfw_driver_mode_enum_v01 mode,
+@@ -522,6 +563,15 @@ int ath10k_qmi_wlan_enable(struct ath10k *ar,
+ 	ath10k_dbg(ar, ATH10K_DBG_QMI, "qmi mode %d config %p\n",
+ 		   mode, config);
+ 
++	/* Firmware without a MAC address in OTP (WCN3990 on phones) needs
++	 * the host to provide one, like the vendor driver does.
++	 */
++	if (is_valid_ether_addr(ar->mac_addr)) {
++		ret = ath10k_qmi_mac_send_sync_msg(ar, ar->mac_addr);
++		if (ret)
++			ath10k_warn(ar, "failed to send mac address: %d\n", ret);
++	}
++
+ 	ret = ath10k_qmi_cfg_send_sync_msg(ar, config, version);
+ 	if (ret) {
+ 		ath10k_err(ar, "failed to send qmi config: %d\n", ret);
+-- 
+2.55.0
+

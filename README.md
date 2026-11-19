@@ -85,3 +85,24 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - Osservazioni: `bdwlan.bin` ha il campo all'offset 36 = 0 (le altre varianti 0x20/0x60);
   service ready: `min_tx_power 0x3f max_tx_power 0x3f num_rf_chains 1 eeprom_rd 0` (paese US di default).
 - Ora in uso: `board-2.bin` da `bdwlan.b0e`, `firmware-5.bin` `qcm2290` in `/lib/firmware/updates/`.
+
+### Step 5b: tentativi sull'associazione (19 nov 2026, sera)
+Sintomo invariato: `vdev-start-response reports status error: -1` per i vdev **station**.
+Invece un vdev **monitor** parte senza errori sullo stesso canale: il problema è specifico
+della modalità client.
+
+Provato senza successo (patch in `patches/kernel/`, quelle `DEBUG` sono solo diagnostica):
+- campi `preferred_tx/rx_streams` nel vdev start (struttura HL3) → `0005`
+- DTIM e beacon interval non nulli → `0006`
+- self peer per i vdev station (come il driver Android) → `0007`
+- MAC inviato al firmware via QMI `WLFW_MAC_ADDR_REQ` (il firmware ha MAC 00:..:00) → `0009`
+- nessuna impostazione iniziale del vdev station (`sta_bare`, debug) → `0008`
+- un solo vdev (P2P disattivato), power save off, calibrazioni `bdwlan.bin`/`.b0e`.
+
+Scoperte utili:
+- Il firmware fa *regulatory offload*: manda `WMI_REG_CHAN_LIST_CC_EVENTID` (0x3A001),
+  paese US, regole valide (1 per 2.4 GHz, 4 per 5 GHz).
+- Manda anche `SERVICE_READY_EXT`/`EXT2` (0x4009/0x4022) e `COLD_BOOT_CAL_DATA` (0x401F),
+  che ath10k ignora.
+- `fw_dbglog` via WMI non produce messaggi: i log del firmware vanno probabilmente su diag.
+- Configurazione Android: `vendor` (mmcblk0p85) intatta, `WCNSS_qcom_cfg.ini` copiato in `work/vendor/`.

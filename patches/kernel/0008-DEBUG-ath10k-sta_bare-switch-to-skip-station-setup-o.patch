@@ -1,0 +1,77 @@
+From 69600c92415720029745ecc828a56c77c5ac626d Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 16:23:16 +0100
+Subject: [PATCH 08/10] DEBUG: ath10k: sta_bare switch to skip station setup on
+ WCN3990
+
+---
+ drivers/net/wireless/ath/ath10k/mac.c | 18 +++++++++++++++---
+ 1 file changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/mac.c b/drivers/net/wireless/ath/ath10k/mac.c
+index 43e7eea09..e3713186b 100644
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -5578,6 +5578,12 @@ static bool ath10k_mac_sta_needs_self_peer(struct ath10k *ar,
+ 	       QCA_REV_WCN3990(ar) && ar->wmi.vdev_start_streams;
+ }
+ 
++static bool ath10k_sta_bare = true;
++module_param_named(sta_bare, ath10k_sta_bare, bool, 0644);
++
++#define ATH10K_STA_BARE(ar, arvif) (ath10k_sta_bare && \
++	ath10k_mac_sta_needs_self_peer(ar, arvif))
++
+ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 				struct ieee80211_vif *vif)
+ {
+@@ -5771,7 +5777,8 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 	/* It makes no sense to have firmware do keepalives. mac80211 already
+ 	 * takes care of this with idle connection polling.
+ 	 */
+-	ret = ath10k_mac_vif_disable_keepalive(arvif);
++	ret = ATH10K_STA_BARE(ar, arvif) ? 0 :
++	      ath10k_mac_vif_disable_keepalive(arvif);
+ 	if (ret) {
+ 		ath10k_warn(ar, "failed to disable keepalive on vdev %i: %d\n",
+ 			    arvif->vdev_id, ret);
+@@ -5785,7 +5792,8 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 	/* Configuring number of spatial stream for monitor interface is causing
+ 	 * target assert in qca9888 and qca6174.
+ 	 */
+-	if (ar->cfg_tx_chainmask && (vif->type != NL80211_IFTYPE_MONITOR)) {
++	if (ar->cfg_tx_chainmask && (vif->type != NL80211_IFTYPE_MONITOR) &&
++	    !ATH10K_STA_BARE(ar, arvif)) {
+ 		u16 nss = get_nss_from_chainmask(ar->cfg_tx_chainmask);
+ 
+ 		vdev_param = ar->wmi.vdev_param->nss;
+@@ -5849,7 +5857,7 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 		}
+ 	}
+ 
+-	if (arvif->vdev_type == WMI_VDEV_TYPE_STA) {
++	if (arvif->vdev_type == WMI_VDEV_TYPE_STA && !ATH10K_STA_BARE(ar, arvif)) {
+ 		param = WMI_STA_PS_PARAM_RX_WAKE_POLICY;
+ 		value = WMI_STA_PS_RX_WAKE_POLICY_WAKE;
+ 		ret = ath10k_wmi_set_sta_ps_param(ar, arvif->vdev_id,
+@@ -5875,6 +5883,9 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 		}
+ 	}
+ 
++	if (ATH10K_STA_BARE(ar, arvif))
++		goto skip_sta_setup;
++
+ 	ret = ath10k_mac_set_txbf_conf(arvif);
+ 	if (ret) {
+ 		ath10k_warn(ar, "failed to set txbf for vdev %d: %d\n",
+@@ -5907,6 +5918,7 @@ static int ath10k_add_interface(struct ieee80211_hw *hw,
+ 				    arvif->vdev_id, ret);
+ 	}
+ 
++skip_sta_setup:
+ 	if (vif->type == NL80211_IFTYPE_MONITOR) {
+ 		ar->monitor_arvif = arvif;
+ 		ret = ath10k_monitor_recalc(ar);
+-- 
+2.55.0
+
