@@ -168,3 +168,15 @@ Configurazione salvata in `server/etc/`.
   Firewall: `nftables-adguard.nft` → `/etc/nftables.d/61_adguard.nft` (porte 80/3000 su wlan).
   Non blocca la pubblicità di YouTube (stessi server dei video).
 - **File/sincronizzazione:** scartato dall'utente (niente backup sul server).
+
+## Stato: IN PAUSA (19 nov 2026)
+Funziona: Nura con Wi-Fi (`192.168.1.17`, MAC fisso), dashboard sullo schermo, SSH solo chiave,
+Tailscale (`easy-server` / `100.67.184.42`), AdGuard Home.
+
+Da fare quando si riprende:
+- **cambiare la password `easy-temp`** (serve a `sudo`): `ssh -t easy@easy-server passwd`
+- tasti fisici della dashboard che non rispondono
+- batteria sempre al 100% (presa smart o driver del caricatore)
+- segnale Wi-Fi debole (-73..-83 dBm), provare la calibrazione `bdwlan.bin`
+- mandare upstream le patch `0001`-`0006` (kernel) e `0001` (pmaports)
+- domotica / bot Telegram / sito: rimandati dall'utente
