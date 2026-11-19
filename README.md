@@ -77,3 +77,11 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - Firmware Wi-Fi: `WLAN.HL.3.0.2-00656` (2021). `firmware-5.bin` variante `qcm2290`
   (feature `single-chan-info-per-channel`) in `/lib/firmware/updates/...`: da verificare se serve.
 - Segnale delle reti in scansione basso (-81..-93 dBm): da verificare antenna/calibrazione.
+
+## Step 5b: connessione alla rete (bloccato, 19 nov 2026)
+- Scansione OK, ma l'associazione fallisce: `vdev-start-response reports status error: -1`
+  su qualsiasi canale/modalità (2427 MHz 11ng/11g, 5220 MHz).
+- Escluso: `firmware-5.bin` (generico e `qcm2290`), MAC casuale, calibrazione (`bdwlan.bin` e `.b0e`).
+- Osservazioni: `bdwlan.bin` ha il campo all'offset 36 = 0 (le altre varianti 0x20/0x60);
+  service ready: `min_tx_power 0x3f max_tx_power 0x3f num_rf_chains 1 eeprom_rd 0` (paese US di default).
+- Ora in uso: `board-2.bin` da `bdwlan.b0e`, `firmware-5.bin` `qcm2290` in `/lib/firmware/updates/`.
