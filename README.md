@@ -51,3 +51,13 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - Accesso: `scripts/ssh` (chiave del progetto in `work/ssh/`), oppure `ssh easy@172.16.42.1`.
 - Il sistema non vede la batteria: c'è solo `tcpm-source-psy` (controller USB-C).
 - Il modello è da 4 GB di RAM; la root ha 47 GB.
+
+## Note step 4: Wi-Fi (in corso)
+- Patch kernel in `patches/kernel/`:
+  - `0001`: in `sm6125.dtsi` rmtfs (2 MB + pagine di guardia), smp2p-mpss, remoteproc MPSS
+    (`qcom,sm6125-mpss-pas` con fallback `sm6115`), nodo `wifi`; attivazione sul ginkgo con regolatori L8/L16/L17/L23.
+  - `0002`: SM6125 nella tabella del pd-mapper del kernel (stessi domini di SM6115).
+- Firmware: `modem.mbn` (creato da `modem.mdt` + `.bXX` con `pil-squasher`), `wlanmdsp.mbn`, `bdwlan.*`
+  in un pacchetto locale `firmware-xiaomi-ginkgo` (non in git: file proprietari).
+- Primo risultato: TrustZone accetta e avvia il modem, i canali GLINK/QRTR si aprono.
+  Con `rmtfs` attivo crashava subito: buffer da 0x1fe000 invece di 2 MB (pagine di guardia).
