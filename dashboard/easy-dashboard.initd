@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+# Dashboard di easy-server sullo schermo del telefono
+
+name="easy-dashboard"
+description="easy-server status dashboard on the framebuffer"
+command="/usr/bin/python3"
+command_args="/usr/local/lib/easy-dashboard/easy_dashboard.py"
+supervisor="supervise-daemon"
+respawn_delay=5
+output_log="/var/log/easy-dashboard.log"
+error_log="/var/log/easy-dashboard.log"
+
+depend() {
+	need localmount
+	after networkmanager
+}

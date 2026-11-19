@@ -140,3 +140,16 @@ Non servivano (scartate, restano nel branch `experiments` di `work/kernel/linux`
 Patch pmaports (`patches/pmaports/`): settori 512 byte, kernel con le patch, ricetta
 `firmware-xiaomi-ginkgo` (i file proprietari restano in `work/`, fuori da git).
 Calibrazione in uso: `bdwlan.b0e` (`bdwlan.bin` non è stato riprovato dopo la soluzione).
+
+## Dashboard sullo schermo (19 nov 2026)
+`dashboard/easy_dashboard.py`: Python + Pillow, disegna direttamente su `/dev/fb0` ogni 5 s
+(rendering 2x e riduzione per bordi morbidi), servizio OpenRC `easy-dashboard`.
+- Pagine: riepilogo (ora, batteria, temperature, Wi-Fi, memoria/disco), dettagli
+  (grafico temperature 2 h, rete, sistema), schermo scuro con orologio che si sposta.
+- Tasti: volume su/giù cambiano pagina, accensione oscura/riaccende.
+  `elogind` è configurato per ignorare il tasto di accensione (prima spegneva il telefono).
+- Dati: ADC del PMI632 (tensione batteria, ingresso USB), zone termiche `pm6125`/`pmi632`
+  (non ci sono sensori CPU), `iw`/`ip` per il Wi-Fi. Percentuale batteria stimata dalla tensione.
+- Anteprima sul PC: `python3 dashboard/easy_dashboard.py --fake --page 0 --png out.png`
+  (font in `work/fonts`). Installazione: copiare `dashboard/` sul telefono e lanciare `install.sh`.
+- Limiti: luminosità non regolabile (manca il driver del pannello), niente touch.
