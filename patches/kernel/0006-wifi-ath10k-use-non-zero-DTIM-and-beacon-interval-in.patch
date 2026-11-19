@@ -1,7 +1,7 @@
 From 7d77f8429c8bc2417fdef1409a17d1517eeee408 Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 16:04:07 +0100
-Subject: [PATCH 06/10] wifi: ath10k: use non-zero DTIM and beacon interval in
+Subject: [PATCH 06/12] wifi: ath10k: use non-zero DTIM and beacon interval in
  vdev start on WCN3990
 
 Station vdevs are started before association, when the DTIM period and

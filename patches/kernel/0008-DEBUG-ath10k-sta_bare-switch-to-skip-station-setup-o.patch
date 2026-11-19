@@ -1,7 +1,7 @@
 From 69600c92415720029745ecc828a56c77c5ac626d Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 16:23:16 +0100
-Subject: [PATCH 08/10] DEBUG: ath10k: sta_bare switch to skip station setup on
+Subject: [PATCH 08/12] DEBUG: ath10k: sta_bare switch to skip station setup on
  WCN3990
 
 ---

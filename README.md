@@ -78,7 +78,7 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
   (feature `single-chan-info-per-channel`) in `/lib/firmware/updates/...`: da verificare se serve.
 - Segnale delle reti in scansione basso (-81..-93 dBm): da verificare antenna/calibrazione.
 
-## Step 5b: connessione alla rete (bloccato, 19 nov 2026)
+## Step 5b: connessione alla rete (RISOLTO, 19 nov 2026)
 - Scansione OK, ma l'associazione fallisce: `vdev-start-response reports status error: -1`
   su qualsiasi canale/modalità (2427 MHz 11ng/11g, 5220 MHz).
 - Escluso: `firmware-5.bin` (generico e `qcm2290`), MAC casuale, calibrazione (`bdwlan.bin` e `.b0e`).
@@ -106,3 +106,15 @@ Scoperte utili:
   che ath10k ignora.
 - `fw_dbglog` via WMI non produce messaggi: i log del firmware vanno probabilmente su diag.
 - Configurazione Android: `vendor` (mmcblk0p85) intatta, `WCNSS_qcom_cfg.ini` copiato in `work/vendor/`.
+
+### Soluzione (19 nov 2026, 15:50)
+**Il Wi-Fi si connette**: `TIM-80970900`, 2427 MHz, IP `192.168.1.16`, Internet e DNS OK, SSH via Wi-Fi OK.
+
+Causa: il firmware WCN3990 HL3.x rifiuta il vdev start di una station se il **peer del BSS (AP)
+non esiste già**. Il driver Android lo crea prima del vdev start (`wma_add_bss_lfr2_vdev_start`
+rifiuta di partire senza); ath10k lo creava dopo (mac80211 inserisce la station dopo il canale).
+Fix: `0012` crea il peer del BSS (BSSID già noto a mac80211) prima del vdev start e rende
+`ath10k_peer_create` idempotente.
+
+Da fare: ripulire le patch (togliere quelle `DEBUG`, capire quali delle 0005-0009 servono davvero),
+MAC stabile (ora casuale a ogni avvio), segnale debole (-80 dBm), mandare upstream.

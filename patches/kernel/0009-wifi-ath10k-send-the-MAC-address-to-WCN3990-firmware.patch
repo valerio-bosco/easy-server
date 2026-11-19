@@ -1,7 +1,7 @@
 From 5fc429dd4ef7ae349abc280a6376ed180a45f63d Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 16:28:52 +0100
-Subject: [PATCH 09/10] wifi: ath10k: send the MAC address to WCN3990 firmware
+Subject: [PATCH 09/12] wifi: ath10k: send the MAC address to WCN3990 firmware
  over QMI
 
 WCN3990 on phones has no MAC address in OTP: the firmware reports

@@ -1,7 +1,7 @@
 From cbcb9aea5d5b2a5fc425f4b389c50acb0928bf63 Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 16:33:32 +0100
-Subject: [PATCH 10/10] DEBUG: ath10k: hexdump firmware dbglog events
+Subject: [PATCH 10/12] DEBUG: ath10k: hexdump firmware dbglog events
 
 ---
  drivers/net/wireless/ath/ath10k/wmi.c | 4 ++++

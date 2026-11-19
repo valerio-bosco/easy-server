@@ -1,7 +1,7 @@
 From 64999422985b364245f9f2d495fbab0b141e9073 Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 15:56:00 +0100
-Subject: [PATCH 05/10] wifi: ath10k: send preferred streams in vdev start for
+Subject: [PATCH 05/12] wifi: ath10k: send preferred streams in vdev start for
  WCN3990 HL3.x
 
 WCN3990 HL3.x firmware does regulatory offload (it sends

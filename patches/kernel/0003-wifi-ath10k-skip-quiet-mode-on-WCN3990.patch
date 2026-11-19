@@ -1,7 +1,7 @@
 From 2bdcd8684bb88ed20ca56b091cc488c8feb55657 Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 15:17:27 +0100
-Subject: [PATCH 03/10] wifi: ath10k: skip quiet mode on WCN3990
+Subject: [PATCH 03/12] wifi: ath10k: skip quiet mode on WCN3990
 
 WCN3990 HL3.x firmware advertises WMI_SERVICE_THERM_THROT but crashes
 (err_qdi.c:1033:EX:wlan_process:WLAN RT) when ath10k_start() sends the
