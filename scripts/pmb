@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# pmbootstrap dentro Docker. Uso: scripts/pmb <argomenti pmbootstrap>
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+mkdir -p "$root/work/pmbootstrap" "$root/work/config"
+
+docker build -q -t easy-server-pmb --build-arg UID="$(id -u)" "$root/docker" >/dev/null
+
+tty=()
+[ -t 0 ] && tty=(-it)
+
+exec docker run --rm "${tty[@]}" --privileged \
+  -v /dev:/dev \
+  -v "$root/work/pmbootstrap:/home/pmos/.local/var/pmbootstrap" \
+  -v "$root/work/config:/home/pmos/.config" \
+  -v "$root:/project" \
+  easy-server-pmb pmbootstrap "$@"
