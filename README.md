@@ -154,3 +154,11 @@ Calibrazione in uso: `bdwlan.b0e` (`bdwlan.bin` non è stato riprovato dopo la s
   (font in `work/fonts`). Installazione: copiare `dashboard/` sul telefono e lanciare `install.sh`.
 - Limiti: luminosità non regolabile (manca il driver del pannello), niente touch.
 - **Da sistemare:** i tasti fisici non cambiano pagina (segnalato il 19 nov 2026, non ancora indagato).
+
+## Step 6: servizi (dal 19 nov 2026)
+Configurazione salvata in `server/etc/`.
+- **Sicurezza:** SSH solo con chiave (`sshd-easy.conf` → `/etc/ssh/sshd_config.d/10-easy.conf`).
+  Password `easy-temp` ancora attiva per `sudo`: da cambiare a fine lavori (scelta dell'utente).
+  Firewall nftables di Nura attivo (input drop di default).
+- **Tailscale:** `easy-server` = `100.67.184.42`, avvio automatico; il firewall accetta tutto
+  da `tailscale0` (`nftables-tailscale.nft` → `/etc/nftables.d/60_tailscale.nft`).

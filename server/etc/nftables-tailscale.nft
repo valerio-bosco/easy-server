@@ -1,0 +1,5 @@
+table inet filter {
+	chain input {
+		iifname "tailscale0" accept comment "easy-server: trust the tailnet"
+	}
+}
