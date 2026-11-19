@@ -1,0 +1,85 @@
+From cb6ad5470001481dcf27b7ffa642ebddaf9483ab Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 15:17:27 +0100
+Subject: [PATCH 4/4] arm64: dts: qcom: sm6125: Fix rmtfs and WiFi bring-up on
+ ginkgo
+
+- Allocate rmtfs below 4 GiB: the modem cannot address it otherwise.
+- Drop qcom,msa-fixed-perm: on SM6125 the host must assign the MSA
+  region to the WLAN firmware.
+- Keep the WCN3990 supplies (L8 at 640 mV, L9, L16, L17, L23) on: the
+  chip must be powered before its firmware calibrates.
+---
+ .../arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi | 9 ++++++++-
+ arch/arm64/boot/dts/qcom/sm6125.dtsi                     | 3 ++-
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
+index 783ee8345..9ccdf3558 100644
+--- a/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm6125-xiaomi-ginkgo-common.dtsi
+@@ -222,13 +222,17 @@ vreg_l7a: l7 {
+ 		};
+ 
+ 		vreg_l8a: l8 {
+-			regulator-min-microvolt = <400000>;
++			regulator-min-microvolt = <640000>;
+ 			regulator-max-microvolt = <728000>;
++			/* WCN3990 must be powered before its firmware calibrates */
++			regulator-always-on;
+ 		};
+ 
+ 		vreg_l9a: l9 {
+ 			regulator-min-microvolt = <1800000>;
+ 			regulator-max-microvolt = <1896000>;
++			/* WCN3990 I/O supply, shared by WiFi and Bluetooth */
++			regulator-always-on;
+ 		};
+ 
+ 		vreg_l10a: l10 {
+@@ -266,11 +270,13 @@ vreg_l15a: l15 {
+ 		vreg_l16a: l16 {
+ 			regulator-min-microvolt = <1800000>;
+ 			regulator-max-microvolt = <1904000>;
++			regulator-always-on;
+ 		};
+ 
+ 		vreg_l17a: l17 {
+ 			regulator-min-microvolt = <1248000>;
+ 			regulator-max-microvolt = <1304000>;
++			regulator-always-on;
+ 		};
+ 
+ 		vreg_l18a: l18 {
+@@ -303,6 +309,7 @@ vreg_l22a: l22 {
+ 		vreg_l23a: l23 {
+ 			regulator-min-microvolt = <3000000>;
+ 			regulator-max-microvolt = <3400000>;
++			regulator-always-on;
+ 		};
+ 
+ 		vreg_l24a: l24 {
+diff --git a/arch/arm64/boot/dts/qcom/sm6125.dtsi b/arch/arm64/boot/dts/qcom/sm6125.dtsi
+index 97b787b8e..9c14d74fd 100644
+--- a/arch/arm64/boot/dts/qcom/sm6125.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm6125.dtsi
+@@ -372,6 +372,8 @@ rmtfs_mem: rmtfs {
+ 			compatible = "qcom,rmtfs-mem";
+ 			size = <0x0 0x202000>;
+ 			alignment = <0x0 0x100000>;
++			/* The modem only addresses the low 4 GiB */
++			alloc-ranges = <0x0 0x40000000 0x0 0xc0000000>;
+ 			no-map;
+ 
+ 			qcom,client-id = <1>;
+@@ -1774,7 +1776,6 @@ wifi: wifi@c800000 {
+ 				     <GIC_SPI 368 IRQ_TYPE_LEVEL_HIGH>,
+ 				     <GIC_SPI 369 IRQ_TYPE_LEVEL_HIGH>;
+ 			iommus = <&apps_smmu 0x80 0x1>;
+-			qcom,msa-fixed-perm;
+ 			status = "disabled";
+ 		};
+ 
+-- 
+2.55.0
+

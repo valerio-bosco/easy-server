@@ -1,0 +1,37 @@
+From 2bdcd8684bb88ed20ca56b091cc488c8feb55657 Mon Sep 17 00:00:00 2001
+From: Valerio Bosco <valerio.bosco01@gmail.com>
+Date: Thu, 19 Nov 2026 15:17:27 +0100
+Subject: [PATCH 3/4] wifi: ath10k: skip quiet mode on WCN3990
+
+WCN3990 HL3.x firmware advertises WMI_SERVICE_THERM_THROT but crashes
+(err_qdi.c:1033:EX:wlan_process:WLAN RT) when ath10k_start() sends the
+quiet mode command. Seen on xiaomi-ginkgo with WLAN.HL.3.0.2-00656.
+
+Based on a patch posted to linux-wireless in March 2026.
+---
+ drivers/net/wireless/ath/ath10k/thermal.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/thermal.c b/drivers/net/wireless/ath/ath10k/thermal.c
+index 9bb486f8e..c7786870c 100644
+--- a/drivers/net/wireless/ath/ath10k/thermal.c
++++ b/drivers/net/wireless/ath/ath10k/thermal.c
+@@ -130,6 +130,15 @@ void ath10k_thermal_set_throttling(struct ath10k *ar)
+ 
+ 	lockdep_assert_held(&ar->conf_mutex);
+ 
++	/* WCN3990 HL3.x firmware advertises thermal throttling but
++	 * crashes on the quiet mode command.
++	 */
++	if (QCA_REV_WCN3990(ar)) {
++		ath10k_dbg(ar, ATH10K_DBG_MAC,
++			   "skipping quiet mode on WCN3990\n");
++		return;
++	}
++
+ 	if (!test_bit(WMI_SERVICE_THERM_THROT, ar->wmi.svc_map))
+ 		return;
+ 
+-- 
+2.55.0
+

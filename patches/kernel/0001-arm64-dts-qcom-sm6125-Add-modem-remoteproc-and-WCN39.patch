@@ -1,7 +1,7 @@
 From 251db78a6e68543222da8397fca165fcfcca69e8 Mon Sep 17 00:00:00 2001
 From: Valerio Bosco <valerio.bosco01@gmail.com>
 Date: Thu, 19 Nov 2026 14:12:45 +0100
-Subject: [PATCH 1/2] arm64: dts: qcom: sm6125: Add modem remoteproc and
+Subject: [PATCH 1/4] arm64: dts: qcom: sm6125: Add modem remoteproc and
  WCN3990 WiFi
 
 Add rmtfs memory, the MPSS smp2p edge, the modem PAS remoteproc and

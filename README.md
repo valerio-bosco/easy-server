@@ -30,8 +30,8 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - [x] 1. Strumenti sul PC (NixOS): `android-tools` (adb/fastboot), `pmbootstrap`
 - [x] 2. Confermare codename + backup partizioni firmware dal telefono (modem, persist, bluetooth, dsp)
 - [x] 3. Build Nura per ginkgo, flash e SSH via USB
-- [ ] 4. Patch kernel: smp2p + remoteproc MPSS + nodo wifi in `sm6125.dtsi`, attivazione in ginkgo
-- [ ] 5. Pacchetto firmware ginkgo, test, iterazioni
+- [x] 4. Patch kernel: smp2p + remoteproc MPSS + nodo wifi in `sm6125.dtsi`, attivazione in ginkgo
+- [x] 5. Pacchetto firmware ginkgo, test, iterazioni (Wi-Fi funzionante, scansione OK)
 - [ ] 6. Install definitiva + servizi del server
 - [ ] 7. (Opzionale) mandare le patch upstream
 
@@ -52,7 +52,7 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
 - Il sistema non vede la batteria: c'è solo `tcpm-source-psy` (controller USB-C).
 - Il modello è da 4 GB di RAM; la root ha 47 GB.
 
-## Note step 4: Wi-Fi (in corso)
+## Note step 4-5: Wi-Fi (funziona, 19 nov 2026)
 - Patch kernel in `patches/kernel/`:
   - `0001`: in `sm6125.dtsi` rmtfs (2 MB + pagine di guardia), smp2p-mpss, remoteproc MPSS
     (`qcom,sm6125-mpss-pas` con fallback `sm6115`), nodo `wifi`; attivazione sul ginkgo con regolatori L8/L16/L17/L23.
@@ -61,3 +61,19 @@ Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore
   in un pacchetto locale `firmware-xiaomi-ginkgo` (non in git: file proprietari).
 - Primo risultato: TrustZone accetta e avvia il modem, i canali GLINK/QRTR si aprono.
   Con `rmtfs` attivo crashava subito: buffer da 0x1fe000 invece di 2 MB (pagine di guardia).
+
+### Cosa serviva (in ordine di scoperta)
+1. `fastboot erase dtbo`, settori da 512 byte (vedi step 3).
+2. Nodi DT modem/smp2p/wifi (patch `0001`) + SM6125 nel pd-mapper (`0002`).
+3. rmtfs **sotto i 4 GiB** (`alloc-ranges`): il modem (Hexagon) usa indirizzi a 32 bit.
+   Sintomo: `[RMTFS] failed to read sector 1` e crash del modem.
+4. `board-2.bin` generato da `bdwlan.bin` del telefono (`scripts/make-board2.py`), in
+   `/lib/firmware/updates/ath10k/WCN3990/hw1.0/` (board id `0xff`, chip `0x120`).
+5. Niente `qcom,msa-fixed-perm`: su SM6125 la memoria MSA va assegnata dall'host.
+   Sintomo: crash "SFR Init: wdog or kernel error suspected" dopo `cal report`.
+6. Regolatori WCN3990 sempre accesi (L8 a 640 mV, L9 I/O, L16, L17, L23).
+7. ath10k non deve mandare il comando "quiet mode" a WCN3990 (`0003`), patch proposta
+   upstream a marzo 2026 per HL3.2. Sintomo: `err_qdi.c:1033:EX:wlan_process:...:PC=0xb0006504`.
+- Firmware Wi-Fi: `WLAN.HL.3.0.2-00656` (2021). `firmware-5.bin` variante `qcm2290`
+  (feature `single-chan-info-per-channel`) in `/lib/firmware/updates/...`: da verificare se serve.
+- Segnale delle reti in scansione basso (-81..-93 dBm): da verificare antenna/calibrazione.
