@@ -17,5 +17,20 @@ Xiaomi Redmi Note 8 (`ginkgo`, Snapdragon 665 / SM6125) trasformato in un piccol
 ## Problema da decidere
 Senza Wi-Fi il telefono ha rete solo via USB (collegato al PC, oppure adattatore USB-Ethernet).
 
-## Step
-- [ ] 0. Decidere la strada (Nura su ginkgo vs alternative)
+## Perché il Wi-Fi non c'è (analisi del kernel sm61x5-mainline)
+- Il Wi-Fi (chip WCN3990, driver `ath10k_snoc`) dipende dal processore del modem (MPSS),
+  che va avviato dal kernel tramite "remoteproc".
+- In `sm6125.dtsi` mancano proprio i nodi: `smp2p-mpss`, `remoteproc_mpss`, `wifi`.
+  Le aree di memoria (`modem_mem`, `wlan_msa_mem`) invece ci sono già.
+- Il chip "cugino" **SM6115** ha tutto in mainline (`qcom,sm6115-mpss-pas` + `wifi@c800000`): è il nostro modello da copiare.
+- Non risultano patch pubbliche per SM6125: nessuno ci sta lavorando.
+
+## Piano
+- [x] 0. Strada scelta: abilitare noi il Wi-Fi su Nura
+- [ ] 1. Strumenti sul PC (NixOS): `android-tools` (adb/fastboot), `pmbootstrap`
+- [ ] 2. Confermare codename + backup partizioni firmware dal telefono (modem, persist, bluetooth, dsp)
+- [ ] 3. Build Nura per ginkgo e avvio **senza flash** (`fastboot boot`), SSH via USB
+- [ ] 4. Patch kernel: smp2p + remoteproc MPSS + nodo wifi in `sm6125.dtsi`, attivazione in ginkgo
+- [ ] 5. Pacchetto firmware ginkgo, test, iterazioni
+- [ ] 6. Install definitiva + servizi del server
+- [ ] 7. (Opzionale) mandare le patch upstream
