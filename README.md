@@ -153,3 +153,4 @@ Calibrazione in uso: `bdwlan.b0e` (`bdwlan.bin` non è stato riprovato dopo la s
 - Anteprima sul PC: `python3 dashboard/easy_dashboard.py --fake --page 0 --png out.png`
   (font in `work/fonts`). Installazione: copiare `dashboard/` sul telefono e lanciare `install.sh`.
 - Limiti: luminosità non regolabile (manca il driver del pannello), niente touch.
+- **Da sistemare:** i tasti fisici non cambiano pagina (segnalato il 19 nov 2026, non ancora indagato).
