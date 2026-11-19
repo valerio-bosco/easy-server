@@ -180,3 +180,12 @@ Da fare quando si riprende:
 - segnale Wi-Fi debole (-73..-83 dBm), provare la calibrazione `bdwlan.bin`
 - mandare upstream le patch `0001`-`0006` (kernel) e `0001` (pmaports)
 - domotica / bot Telegram / sito: rimandati dall'utente
+
+## Ora e DNS all'avvio (corretto il 19 nov 2026)
+Dopo uno spegnimento l'orologio ripartiva dal 1970 (l'RTC `pm8xxx` non è utilizzabile) e il DNS
+del telefono lo gestiva Tailscale: senza ora giusta Tailscale non si collega (certificati "non
+ancora validi"), senza Tailscale niente DNS, senza DNS `chrony` non sincronizza l'ora. Correzioni:
+- `tailscale set --accept-dns=false`: il server usa il DNS del router, non sé stesso.
+- `/etc/resolv.conf` → link a `/run/NetworkManager/resolv.conf` (prima restava vuoto).
+- `swclock` al posto di `hwclock` (runlevel boot): salva l'ora allo spegnimento e la rilegge all'avvio.
+- `chrony` ha già `makestep 1 -1`: corregge subito anche salti grandi.
